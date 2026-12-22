@@ -29,6 +29,7 @@
 
     <string name="changes_3_4_0">Tha app shows again the geographic location of the parcel.</string>
     <string name="changes_3_5_0">You can now sort your parcel list by name or last update, ascending or descending.</string>
+    <string name="changes_3_5_3">You can now export and import a backup of your parcels, to keep it safe or move them to another device.</string>
     <string name="feature_dialog_title">New features</string>
     <string name="feature_dialog_opensource">This app has no affiliation with Sociedad Estatal Correos y Telegrafos, S.A. and has been created by an independent developer. It is free and open-source.</string>
     <string name="feature_dialog_opensource_contribute">If you wish to contribute feel free to donate with a ko-fi:</string>
