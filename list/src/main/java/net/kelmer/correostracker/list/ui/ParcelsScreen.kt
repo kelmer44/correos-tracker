@@ -1,5 +1,10 @@
 package net.kelmer.correostracker.list.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -15,6 +20,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -88,6 +94,28 @@ fun ParcelsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri -> uri?.let(viewModel::exportBackup) }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let(viewModel::importBackup) }
+
+    val backupResult by viewModel.backupResults.subscribeAsState(ParcelListViewModel.BackupResult.None)
+    LaunchedEffect(backupResult) {
+        val message = when (val result = backupResult) {
+            is ParcelListViewModel.BackupResult.Exported -> context.getString(R.string.backup_exported, result.count)
+            is ParcelListViewModel.BackupResult.Imported -> context.getString(R.string.backup_imported, result.count)
+            ParcelListViewModel.BackupResult.ExportFailed -> context.getString(R.string.backup_export_failed)
+            ParcelListViewModel.BackupResult.ImportFailed -> context.getString(R.string.backup_import_failed)
+            ParcelListViewModel.BackupResult.None -> null
+        }
+        if (message != null) {
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            viewModel.backupResultShown()
+        }
+    }
+
     Column() {
         Scaffold(
             modifier = modifier.weight(1f),
@@ -102,7 +130,14 @@ fun ParcelsScreen(
                     onAboutClicked = { showAbout = true },
                     onPremiumClicked = { showPremiumDialog = true },
                     onCompactModeClicked = viewModel::setCompactMode,
-                    compactMode = viewState.compact
+                    compactMode = viewState.compact,
+                    onExportClicked = {
+                        context.launchPicker { exportLauncher.launch("seguimiento-correos.json") }
+                    },
+                    onImportClicked = {
+                        // Some file providers don't report .json files as JSON, so allow any type
+                        context.launchPicker { importLauncher.launch(arrayOf("*/*")) }
+                    }
                 )
             },
             floatingActionButton = {
@@ -193,6 +228,15 @@ fun ParcelsScreen(
                 isTest = BuildConfig.DEBUG
             )
         }
+    }
+}
+
+/** Some devices ship without a file picker. */
+private fun Context.launchPicker(launch: () -> Unit) {
+    try {
+        launch()
+    } catch (e: ActivityNotFoundException) {
+        Toast.makeText(this, R.string.backup_no_file_picker, Toast.LENGTH_LONG).show()
     }
 }
 

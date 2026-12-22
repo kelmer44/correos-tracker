@@ -62,4 +62,12 @@
     <string name="battery_hint_desc">Set this app\'s battery usage to Unrestricted to get alerts on time.</string>
     <string name="battery_hint_action">Settings</string>
     <string name="battery_hint_dismiss">Hide</string>
+
+    <string name="menu_export">Export backup</string>
+    <string name="menu_import">Import backup</string>
+    <string name="backup_exported">Backup saved. Parcels: %1$d</string>
+    <string name="backup_imported">Parcels imported: %1$d</string>
+    <string name="backup_export_failed">Could not save the backup</string>
+    <string name="backup_import_failed">The file is not a valid backup</string>
+    <string name="backup_no_file_picker">No app available to pick files</string>
 </resources>

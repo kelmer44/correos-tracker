@@ -66,4 +66,12 @@
     <string name="battery_hint_desc">Pon el uso de batería de esta app en Sin restricciones para recibir las alertas a tiempo.</string>
     <string name="battery_hint_action">Ajustes</string>
     <string name="battery_hint_dismiss">Ocultar</string>
+
+    <string name="menu_export">Exportar copia</string>
+    <string name="menu_import">Importar copia</string>
+    <string name="backup_exported">Copia guardada. Paquetes: %1$d</string>
+    <string name="backup_imported">Paquetes importados: %1$d</string>
+    <string name="backup_export_failed">No se pudo guardar la copia</string>
+    <string name="backup_import_failed">El archivo no es una copia válida</string>
+    <string name="backup_no_file_picker">No hay ninguna app para elegir archivos</string>
 </resources>

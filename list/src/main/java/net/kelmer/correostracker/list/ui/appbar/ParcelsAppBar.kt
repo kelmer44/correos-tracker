@@ -56,7 +56,9 @@ fun ParcelsAppBar(
     onAboutClicked: () -> Unit = {},
     onPremiumClicked: () -> Unit = {},
     onCompactModeClicked: (Boolean) -> Unit = {},
-    compactMode: Boolean = false
+    compactMode: Boolean = false,
+    onExportClicked: () -> Unit = {},
+    onImportClicked: () -> Unit = {}
 ) {
 
     var searchWidgetState by remember {
@@ -93,6 +95,8 @@ fun ParcelsAppBar(
                         ),
                         ActionItem(stringResource(R.string.refresh_all), action = onRefreshAll),
                         ActionItem(stringResource(R.string.menu_theme), action = onThemeClicked),
+                        ActionItem(stringResource(R.string.menu_export), action = onExportClicked),
+                        ActionItem(stringResource(R.string.menu_import), action = onImportClicked),
                         ActionItem(
                             painterIcon = painterResource(id = R.drawable.ic_medal),
                             name = stringResource(R.string.menu_premium),

@@ -1,9 +1,11 @@
 package net.kelmer.correostracker.list
 
+import android.net.Uri
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.uber.autodispose.autoDisposable
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.reactivex.processors.BehaviorProcessor
 import io.reactivex.processors.PublishProcessor
 import io.reactivex.rxkotlin.Flowables
 import net.kelmer.correostracker.BuildInfo
@@ -12,6 +14,7 @@ import net.kelmer.correostracker.dataApi.model.local.LocalParcelReference
 import net.kelmer.correostracker.dataApi.repository.local.LocalParcelRepository
 import net.kelmer.correostracker.iap.IapApi
 import net.kelmer.correostracker.iap.ProductDetails
+import net.kelmer.correostracker.list.backup.BackupManager
 import net.kelmer.correostracker.list.feature.Feature
 import net.kelmer.correostracker.list.usecases.notifications.SwitchNotificationsUseCase
 import net.kelmer.correostracker.list.usecases.statusreports.StatusReportsUpdatesUseCase
@@ -32,6 +35,7 @@ class ParcelListViewModel @Inject constructor(
     private val parcelListPreferences: ParcelListPreferences<ThemeMode>,
     private val buildInfo: BuildInfo,
     private val schedulerProvider: SchedulerProvider,
+    private val backupManager: BackupManager,
     iapApi: IapApi
 ) : AutoDisposeViewModel() {
 
@@ -66,6 +70,11 @@ class ParcelListViewModel @Inject constructor(
             .distinctUntilChanged()
             .replay(1)
             .connectInViewModelScope()
+
+    private val backupResultSubject = BehaviorProcessor.createDefault<BackupResult>(BackupResult.None)
+
+    /** Outcome of the last export or import, until [backupResultShown] is called. */
+    val backupResults = backupResultSubject.hide()
 
     init {
         refresh()
@@ -109,6 +118,40 @@ class ParcelListViewModel @Inject constructor(
         Timber.i("REF - Refresh called!")
         statusReportsUpdatesUseCase(Unit, MutableLiveData())
     }
+
+    fun exportBackup(uri: Uri) {
+        backupManager.export(uri)
+            .subscribeOn(schedulerProvider.io())
+            .observeOn(schedulerProvider.ui())
+            .autoDisposable(viewModelScope)
+            .subscribe(
+                { count -> backupResultSubject.onNext(BackupResult.Exported(count)) },
+                {
+                    Timber.e(it, "Export failed")
+                    backupResultSubject.onNext(BackupResult.ExportFailed)
+                }
+            )
+    }
+
+    fun importBackup(uri: Uri) {
+        backupManager.import(uri)
+            .subscribeOn(schedulerProvider.io())
+            .observeOn(schedulerProvider.ui())
+            .autoDisposable(viewModelScope)
+            .subscribe(
+                { count ->
+                    backupResultSubject.onNext(BackupResult.Imported(count))
+                    // Fetches the statuses of the new parcels
+                    if (count > 0) refresh()
+                },
+                {
+                    Timber.e(it, "Import failed")
+                    backupResultSubject.onNext(BackupResult.ImportFailed)
+                }
+            )
+    }
+
+    fun backupResultShown() = backupResultSubject.onNext(BackupResult.None)
 
     fun toggleNotifications(code: String, enabled: Boolean) {
         if (enabled) {
@@ -156,6 +199,14 @@ class ParcelListViewModel @Inject constructor(
 
     fun setCompactMode(enable: Boolean) {
         parcelListPreferences.compactMode = enable
+    }
+
+    sealed class BackupResult {
+        object None : BackupResult()
+        data class Exported(val count: Int) : BackupResult()
+        data class Imported(val count: Int) : BackupResult()
+        object ExportFailed : BackupResult()
+        object ImportFailed : BackupResult()
     }
 
     data class State(
