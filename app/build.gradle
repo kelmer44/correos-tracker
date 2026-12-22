@@ -1,6 +1,6 @@
 def versionMajor = 3
-def versionMinor = 5
-def versionPatch = 3
+def versionMinor = 6
+def versionPatch = 0
 def versionBuild = 0
 
 apply from: rootProject.file('gradle/moduleapp.gradle')
@@ -105,7 +105,7 @@ dependencies {
     implementation libs.firebase.crashlytics
 
     implementation libs.play.services.ads
-    implementation("com.google.android.ump:user-messaging-platform:2.2.0")
+    implementation("com.google.android.ump:user-messaging-platform:3.1.0")
 
     //Test
     testImplementation libs.junit
